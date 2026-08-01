@@ -115,7 +115,10 @@ export class AppComponent implements OnInit, AfterViewInit {
   constructor(private http: HttpClient) {}
   
   ngOnInit(): void {
-    this.localUrl = window.location.origin;
+    this.http.get<any>('/api/local-ip').subscribe({
+      next: (res) => { this.localUrl = `http://${res.ip}:${window.location.port}`; },
+      error: () => { this.localUrl = window.location.origin; }
+    });
     this.loadFiles();
   }
 
@@ -215,11 +218,32 @@ export class AppComponent implements OnInit, AfterViewInit {
   }
 
   initQRCode(): void {
+    this.loadLocalUrl(0);
+  }
+
+  loadLocalUrl(attempt: number): void {
+    this.http.get<any>('/api/local-ip').subscribe({
+      next: (res) => {
+        this.localUrl = `http://${res.ip}:${window.location.port}`;
+        this.buildQRCode(this.localUrl);
+      },
+      error: () => {
+        if (attempt < 5) {
+          setTimeout(() => this.loadLocalUrl(attempt + 1), 1000);
+        } else {
+          this.localUrl = window.location.origin;
+          this.buildQRCode(this.localUrl);
+        }
+      }
+    });
+  }
+
+  buildQRCode(url: string): void {
     const script = document.createElement('script');
     script.src = 'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
     script.onload = () => {
       new (window as any).QRCode(document.getElementById('qrcode'), {
-        text: window.location.origin,
+        text: url,
         width: 160,
         height: 160,
         colorDark: '#1f2937',

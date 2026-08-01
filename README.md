@@ -12,65 +12,64 @@ Comparte archivos entre tu PC y tu celular de forma rápida y sencilla, sin cabl
 
 ## Requisitos
 
-- **Node.js** (para ejecutar la interfaz Angular)
-- **Python 3.7+** (para el backend)
+- **Python 3.7+**
+- **Node.js** (solo para desarrollo, si querés editar la interfaz Angular)
 
 ## Instalación
 
 ```bash
 git clone <repositorio-url>
 cd ServerComparteArchivos
-
-# Instalar dependencias de Angular
-npm install
 ```
+
+> El repositorio ya incluye el build de Angular compilado en `dist/`, así que **no necesitás Node.js para usarlo**.
 
 ## Cómo ejecutar
 
-> **Importante:** `ng serve` **no** incluye el backend. El `proxy.conf.json` solo redirige las llamadas `/api/*`, `/upload`, `/delete`, `/reset-history` al backend Python, así que **ambos procesos deben estar corriendo a la vez** (en dos terminales, o con `run.bat` para el backend).
-
-### Terminal 1 — Backend (API y archivos)
+Un solo comando:
 
 ```powershell
 python ServerComparteArchivos.py
 ```
 
-> Alternativa: doble clic en `run.bat` (hace exactamente esto).
+Se abre el navegador con `http://<IP_DE_TU_PC>:8000`. Escanea el QR con tu celular (misma red WiFi) y listo.
 
-### Terminal 2 — Interfaz Angular
+> Alternativa: doble clic en `run.bat`.
+
+### Opciones
 
 ```powershell
+# Puerto personalizado
+python ServerComparteArchivos.py --port 8080
+
+# Compartir otra carpeta
+python ServerComparteArchivos.py --dir "C:\ruta\compartida"
+```
+
+### Desarrollo (editar la interfaz Angular)
+
+Si querés cambiar la interfaz, necesitás Node.js. Levantás el backend y Angular por separado:
+
+```powershell
+# Terminal 1 - backend (API y archivos)
+python ServerComparteArchivos.py
+
+# Terminal 2 - Angular en modo desarrollo (proxy a localhost:8000)
 ng serve --proxy-config proxy.conf.json
 ```
 
-### Conectarse
-
-Abre en tu PC: `http://localhost:4200`
-
-Para usarlo desde el celular, **levanta Angular expuesto a la red**:
-
-```powershell
-ng serve --host 0.0.0.0 --proxy-config proxy.conf.json
-```
-
-Y en tu PC entra con tu IP local (ej. `http://192.168.1.159:4200`) para que el QR se genere con esa IP. Escanéalo desde el celular y listo.
-
-### Opción más simple (producción local)
-
-Compila Angular y deja que Python sirva todo desde un solo puerto:
+Cuando termines, compilás la interfaz para que Python la sirva:
 
 ```powershell
 ng build
-python ServerComparteArchivos.py --port 8000
 ```
-
-Abre `http://<IP_DE_TU_PC>:8000` - la interfaz Angular + API + archivos, todo en un mismo puerto. Escanea el QR desde el celular.
 
 ## Cómo funciona
 
 | Ruta | Método | Función |
 |---|---|---|
 | `/` | GET | Sirve la interfaz Angular |
+| `/api/local-ip` | GET | Devuelve la IP local para el QR |
 | `/api/uploaded-files` | GET | Lista el historial de archivos subidos |
 | `/upload` | POST | Sube un archivo (header `X-Filename`) |
 | `/delete?file=<nombre>` | DELETE | Elimina un archivo del historial |
@@ -81,7 +80,7 @@ Abre `http://<IP_DE_TU_PC>:8000` - la interfaz Angular + API + archivos, todo en
 
 ```
 ServerComparteArchivos/
-├── ServerComparteArchivos.py   # Backend Python (stdlib)
+├── ServerComparteArchivos.py   # Backend Python (stdlib) + sirve la interfaz
 ├── angular.json                # Config de Angular
 ├── proxy.conf.json             # Proxy dev (Angular -> Python)
 ├── src/                        # Código fuente Angular
@@ -100,13 +99,10 @@ ServerComparteArchivos/
 ## Solución de problemas
 
 **No puedo entrar desde el celular**
-Verifica que PC y celular estén en la misma red. Usa `--host 0.0.0.0` en `ng serve`.
+Verifica que PC y celular estén en la misma red WiFi.
 
 **El QR no escanea**
-Abre la interfaz desde tu PC usando la IP local (no `localhost`) para que el QR contenga esa IP.
-
-**Error al subir archivos**
-Verifica que el backend Python esté corriendo y que el puerto 8000 no esté ocupado.
+Abre la interfaz desde tu PC usando la IP local (no `localhost`).
 
 **Puerto 8000 ocupado**
-Usa otro puerto: `python ServerComparteArchivos.py --port 8080` y actualiza `proxy.conf.json`.
+Usa otro puerto: `python ServerComparteArchivos.py --port 8080`.

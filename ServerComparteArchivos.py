@@ -38,6 +38,9 @@ class FileShareHandler(http.server.SimpleHTTPRequestHandler):
             else:
                 self.path = '/index.html'
             return super().do_GET()
+        elif self.path == '/api/local-ip':
+            self.send_json({'ip': get_local_ip()})
+            return
         elif self.path == '/api/uploaded-files':
             self.send_uploaded_files()
             return

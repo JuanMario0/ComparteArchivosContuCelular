@@ -29,14 +29,6 @@
       <p class="text-xs text-gray-400 mt-1">Selecciona y sube un archivo</p>
     </div>
 
-    <div class="relative border-2 border-dashed border-gray-200 rounded-xl p-6 text-center cursor-pointer hover:border-green-400 hover:bg-green-50/50 transition-colors bg-white" onclick="loadAndShowInitialFiles()">
-      <svg class="w-8 h-8 mx-auto mb-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.293-1.293a1 1 0 011.414 0l3.586 3.586m-3-9l-8-8a2 2 0 00-2.828 0L1 7l9 9z"/>
-      </svg>
-      <p class="text-gray-600 font-medium">Seleccionar desde la carpeta</p>
-      <p class="text-xs text-gray-400 mt-1">Elegir archivos para subir</p>
-    </div>
-
     <div id="upload-progress" class="hidden">
       <div class="w-full bg-gray-200 rounded-full h-2 mb-2">
         <div id="progress-bar" class="bg-blue-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
@@ -64,8 +56,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
         </svg>
         <p class="text-sm text-gray-400">No hay archivos subidos aún</p>
-        <p class="text-xs text-gray-300 mt-1">Sube archivos desde tu celular o selecciona de la carpeta</p>
-        <button id="upload-from-folder-btn" class="mt-3 px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded text-xs transition-colors">+ Subir desde carpeta</button>
+        <p class="text-xs text-gray-300 mt-1">Sube archivos desde tu celular</p>
       </div>
     </div>
   </div>
@@ -225,26 +216,6 @@ function formatSize(bytes) {
   const k = 1024, sizes = ['B', 'KB', 'MB', 'GB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-}
-
-function initSelection() {
-  const fileInput = document.getElementById('file-input');
-  fileInput.style.display = 'block';
-}
-
-function loadAndShowInitialFiles() {
-  document.getElementById('selection-area').classList.remove('hidden');
-  loadInitialFiles();
-}
-
-async function loadInitialFiles() {
-  try {
-    const r = await fetch('/api/initial-files');
-    const data = await r.json();
-    renderInitialFiles(data.files);
-  } catch (e) {
-    console.error('Error al cargar archivos iniciales:', e);
-  }
 }
 
 async function deleteUploadedFile(name) {
