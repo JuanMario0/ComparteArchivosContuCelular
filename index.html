@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuickShare</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen antialiased">
+<div class="max-w-2xl mx-auto px-4 sm:px-6 py-8">
+  <div class="text-center mb-8">
+    <h1 class="text-2xl sm:text-3xl font-semibold text-gray-900 tracking-tight">QuickShare</h1>
+    <p id="connection-url" class="text-sm text-gray-400 mt-1"></p>
+    <div id="upload-limit-indicator" class="hidden mt-2">
+      <span class="inline-block bg-orange-100 text-orange-800 text-xs px-2 py-1 rounded-full">
+        Límite: <span id="upload-count">0</span>/5 archivos subidos
+      </span>
+    </div>
+  </div>
+
+  <div class="space-y-3 mb-6">
+    <div id="single-upload" class="relative border-2 border-dashed border-gray-200 rounded-xl p-6 text-center cursor-pointer hover:border-blue-400 hover:bg-blue-50/50 transition-colors bg-white">
+      <input type="file" id="file-input" class="hidden" onchange="uploadSingleFile(this.files[0])">
+      <svg class="w-8 h-8 mx-auto mb-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1118 6L7 16z"/>
+      </svg>
+      <p class="text-gray-600 font-medium">Subir archivo desde celular</p>
+      <p class="text-xs text-gray-400 mt-1">Selecciona y sube un archivo</p>
+    </div>
+
+    <div class="relative border-2 border-dashed border-gray-200 rounded-xl p-6 text-center cursor-pointer hover:border-green-400 hover:bg-green-50/50 transition-colors bg-white" onclick="loadAndShowInitialFiles()">
+      <svg class="w-8 h-8 mx-auto mb-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.293-1.293a1 1 0 011.414 0l3.586 3.586m-3-9l-8-8a2 2 0 00-2.828 0L1 7l9 9z"/>
+      </svg>
+      <p class="text-gray-600 font-medium">Seleccionar desde la carpeta</p>
+      <p class="text-xs text-gray-400 mt-1">Elegir archivos para subir</p>
+    </div>
+
+    <div id="upload-progress" class="hidden">
+      <div class="w-full bg-gray-200 rounded-full h-2 mb-2">
+        <div id="progress-bar" class="bg-blue-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+      <p id="progress-text" class="text-sm text-gray-600"></p>
+    </div>
+  </div>
+
+  <div id="upload-history-section" class="space-y-2">
+    <div class="flex items-center justify-between py-2">
+      <h2 class="text-sm font-medium text-gray-500 uppercase tracking-wider">
+        Archivos Subidos <span class="text-xs text-gray-400 ml-2">(Historial - máx 5)</span>
+      </h2>
+      <div class="flex items-center gap-2">
+        <button id="reset-history-btn" class="text-xs text-red-500 hover:text-red-700 hidden transition-colors">Limpiar historial</button>
+        <span id="file-count" class="text-xs text-gray-400"></span>
+      </div>
+    </div>
+    
+    <div id="files-container-wrapper" class="border border-gray-200 rounded-lg bg-gray-50 max-h-80 overflow-y-auto relative">
+      <div id="files-container" class="space-y-1 p-2">
+      </div>
+      <div id="empty-upload-state" class="text-center py-12 hidden absolute inset-0 flex flex-col items-center justify-center">
+        <svg class="w-12 h-12 text-gray-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+        </svg>
+        <p class="text-sm text-gray-400">No hay archivos subidos aún</p>
+        <p class="text-xs text-gray-300 mt-1">Sube archivos desde tu celular o selecciona de la carpeta</p>
+        <button id="upload-from-folder-btn" class="mt-3 px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded text-xs transition-colors">+ Subir desde carpeta</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-8 pt-6 border-t border-gray-100">
+    <div class="flex flex-col items-center gap-4">
+      <p class="text-sm font-medium text-gray-500 uppercase tracking-wider">Conectar desde el celular</p>
+      <div id="qrcode" class="bg-white p-3 rounded-xl shadow-sm"></div>
+      <p class="text-xs text-gray-400">Escanea con la cámara de tu celular</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const FILES_CONTAINER = document.getElementById('files-container');
+const EMPTY_UPLOAD_STATE = document.getElementById('empty-upload-state');
+const FILE_COUNT = document.getElementById('file-count');
+const CONNECTION_URL = document.getElementById('connection-url');
+const RESET_HISTORY_BTN = document.getElementById('reset-history-btn');
+const UPLOAD_LIMIT_INDICATOR = document.getElementById('upload-limit-indicator');
+const UPLOAD_COUNT = document.getElementById('upload-count');
+
+CONNECTION_URL.textContent = window.location.host;
+
+new QRCode(document.getElementById('qrcode'), {
+  text: window.location.origin,
+  width: 160,
+  height: 160,
+  colorDark: '#1f2937',
+  colorLight: '#ffffff',
+  correctLevel: QRCode.CorrectLevel.H
+});
+
+function uploadSingleFile(file) {
+  if (!file) return;
+  
+  const progressBar = document.getElementById('progress-bar');
+  const progressText = document.getElementById('progress-text');
+  const uploadProgress = document.getElementById('upload-progress');
+  
+  uploadProgress.classList.remove('hidden');
+  progressText.textContent = 'Subiendo ' + file.name + '...';
+  progressBar.style.width = '20%';
+  
+  const formData = new FormData();
+  formData.append('file', file);
+  
+  fetch('/upload', {
+    method: 'POST',
+    headers: {
+      'X-Filename': encodeURIComponent(file.name)
+    },
+    body: file
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.ok) {
+      progressBar.style.width = '100%';
+      progressText.textContent = '✅ ' + data.message;
+      
+      if (data.at_limit) {
+        UPLOAD_LIMIT_INDICATOR.classList.remove('hidden');
+        UPLOAD_COUNT.textContent = data.max_files;
+      }
+      
+      updateFileCount(data.upload_count);
+      loadUploadedFiles();
+      
+      setTimeout(() => {
+        uploadProgress.classList.add('hidden');
+        resetProgress();
+      }, 1500);
+    } else {
+      progressText.textContent = '❌ Error al subir ' + file.name;
+      setTimeout(() => uploadProgress.classList.add('hidden'), 1000);
+    }
+  })
+  .catch(error => {
+    progressText.textContent = '❌ Error: ' + error.message;
+    setTimeout(() => uploadProgress.classList.add('hidden'), 1000);
+  });
+}
+
+function showUploadProgress(show) {
+  const uploadProgress = document.getElementById('upload-progress');
+  if (show) {
+    uploadProgress.classList.remove('hidden');
+  } else {
+    setTimeout(() => uploadProgress.classList.add('hidden'), 1000);
+  }
+}
+
+function resetProgress() {
+  document.getElementById('progress-bar').style.width = '0%';
+  document.getElementById('progress-text').textContent = '';
+}
+
+async function loadUploadedFiles() {
+  try {
+    const r = await fetch('/api/uploaded-files');
+    const data = await r.json();
+    
+    updateFileCount(data.file_count);
+    
+    if (data.file_count >= data.max_files) {
+      UPLOAD_LIMIT_INDICATOR.classList.remove('hidden');
+      UPLOAD_COUNT.textContent = data.max_files;
+    } else {
+      UPLOAD_LIMIT_INDICATOR.classList.add('hidden');
+    }
+    
+    renderUploadedFiles(data.files);
+  } catch (e) {
+    console.error('❌ Error al cargar historial:', e);
+    FILES_CONTAINER.innerHTML = '<p class="text-sm text-red-400 text-center py-4">Error al cargar historial</p>';
+    EMPTY_UPLOAD_STATE.classList.remove('hidden');
+    EMPTY_UPLOAD_STATE.querySelector('p').textContent = 'Error al cargar historial';
+  }
+}
+
+function updateFileCount(count) {
+  FILE_COUNT.textContent = count > 0 ? count + ' archivo' + (count !== 1 ? 's' : '') : '';
+}
+
+function renderUploadedFiles(files) {
+  EMPTY_UPLOAD_STATE.classList.toggle('hidden', files.length > 0);
+  FILES_CONTAINER.innerHTML = files.map(function(f) {
+    const uploadDate = new Date(f.uploaded_at).toLocaleDateString();
+    return '<div class="flex items-center justify-between px-3 py-2 bg-white rounded-lg hover:bg-gray-50 transition-colors group">' +
+      '<div class="flex items-center gap-3 min-w-0">' +
+        '<svg class="w-4 h-4 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
+          '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>' +
+        '</svg>' +
+        '<div class="min-w-0">' +
+          '<p class="text-sm font-medium text-gray-700 truncate">' + f.name + '</p>' +
+          '<p class="text-xs text-gray-400">' + formatSize(f.size) + ' • ' + uploadDate + '</p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="flex items-center gap-2 shrink-0">' +
+        '<a href="/' + encodeURIComponent(f.name) + '" download class="p-2 text-gray-400 hover:text-blue-600 transition-colors" title="Descargar">' +
+          '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
+            '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>' +
+          '</svg>' +
+        '</a>' +
+        '<button onclick="deleteUploadedFile(\'' + f.name + '\')" class="p-2 text-gray-400 hover:text-red-500 transition-colors" title="Eliminar">' +
+          '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
+            '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>' +
+          '</svg>' +
+        '</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function formatSize(bytes) {
+  if (bytes === 0) return '0 B';
+  const k = 1024, sizes = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+}
+
+function initSelection() {
+  const fileInput = document.getElementById('file-input');
+  fileInput.style.display = 'block';
+}
+
+function loadAndShowInitialFiles() {
+  document.getElementById('selection-area').classList.remove('hidden');
+  loadInitialFiles();
+}
+
+async function loadInitialFiles() {
+  try {
+    const r = await fetch('/api/initial-files');
+    const data = await r.json();
+    renderInitialFiles(data.files);
+  } catch (e) {
+    console.error('Error al cargar archivos iniciales:', e);
+  }
+}
+
+async function deleteUploadedFile(name) {
+  if (!confirm('¿Eliminar ' + name + ' del historial?')) return;
+  
+  try {
+    const r = await fetch('/delete?file=' + encodeURIComponent(name), { method: 'DELETE' });
+    const data = await r.json();
+    
+    if (data.ok) {
+      updateFileCount(data.remaining);
+      loadUploadedFiles();
+    }
+  } catch (e) {
+    alert('Error al eliminar archivo');
+  }
+}
+
+RESET_HISTORY_BTN.addEventListener('click', async () => {
+  if (confirm('¿Limpiar todo el historial de subidas?')) {
+    const r = await fetch('/reset-history', { method: 'POST' });
+    if (r.ok) {
+      loadUploadedFiles();
+      alert('Historial limpiado');
+    }
+  }
+});
+
+loadUploadedFiles();
+</script>
+</body>
+</html>

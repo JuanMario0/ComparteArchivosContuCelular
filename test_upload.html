@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>QuickShare Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+    <div class="max-w-2xl mx-auto p-8">
+        <h1 class="text-2xl font-bold mb-4">QuickShare Test</h1>
+        
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold">Upload Single File</h2>
+            <input type="file" id="fileInput" class="mb-2">
+            <button onclick="uploadSingleFile()" class="bg-blue-500 text-white px-4 py-2 rounded">Upload</button>
+        </div>
+        
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold">Upload Many Files (from folder)</h2>
+            <button onclick="uploadManyFiles()" class="bg-green-500 text-white px-4 py-2 rounded">Upload Many</button>
+        </div>
+        
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold">Get Uploaded Files</h2>
+            <button onclick="loadUploadedFiles()" class="bg-purple-500 text-white px-4 py-2 rounded">Load Files</button>
+        </div>
+        
+        <div id="results" class="mt-6 p-4 bg-gray-100 rounded"></div>
+    </div>
+    
+    <script>
+        function uploadSingleFile() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            if (!file) {
+                alert('Please select a file');
+                return;
+            }
+            
+            console.log('Uploading file:', file.name);
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            fetch('/upload', {
+                method: 'POST',
+                headers: {
+                    'X-Filename': encodeURIComponent(file.name)
+                },
+                body: file
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('Upload response:', data);
+                document.getElementById('results').innerHTML += 
+                    '<div class="mb-2 p-2 bg-green-100 rounded">' +
+                    '<strong>Upload Success:</strong> ' + JSON.stringify(data) +
+                    '</div>';
+            })
+            .catch(error => {
+                console.error('Upload error:', error);
+                document.getElementById('results').innerHTML += 
+                    '<div class="mb-2 p-2 bg-red-100 rounded">' +
+                    '<strong>Upload Error:</strong> ' + error.message +
+                    '</div>';
+            });
+        }
+        
+        function uploadManyFiles() {
+            // For testing, just upload the same file multiple times
+            const fileInput = document.getElementById('fileInput');
+            if (!fileInput.files.length) {
+                alert('Please select files first');
+                return;
+            }
+            
+            console.log('Uploading many files:', fileInput.files.length);
+            
+            // Upload the first file multiple times for testing
+            const file = fileInput.files[0];
+            for (let i = 0; i < 3; i++) {
+                const clonedFile = new File([file], file.name.replace('(copy.' + i + ')', '.' + i));
+                setTimeout(() => uploadSingleFileFromFile(clonedFile), i * 1000);
+            }
+        }
+        
+        function uploadSingleFileFromFile(fileObj) {
+            fetch('/upload', {
+                method: 'POST',
+                headers: {
+                    'X-Filename': encodeURIComponent(fileObj.name)
+                },
+                body: fileObj
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('Upload response:', data);
+                document.getElementById('results').innerHTML += 
+                    '<div class="mb-2 p-2 bg-green-100 rounded">' +
+                    '<strong>Upload Success:</strong> ' + fileObj.name + ' - ' + JSON.stringify(data) +
+                    '</div>';
+            })
+            .catch(error => {
+                console.error('Upload error:', error);
+                document.getElementById('results').innerHTML += 
+                    '<div class="mb-2 p-2 bg-red-100 rounded">' +
+                    '<strong>Upload Error:</strong> ' + error.message +
+                    '</div>';
+            });
+        }
+        
+        async function loadUploadedFiles() {
+            try {
+                const response = await fetch('/api/uploaded-files');
+                const data = await response.json();
+                
+                console.log('Uploaded files response:', data);
+                
+                document.getElementById('results').innerHTML += 
+                    '<div class="mb-2 p-2 bg-blue-100 rounded">' +
+                    '<strong>Uploaded Files</strong> (<span>' + data.file_count + '/' + data.max_files + '</span>): ' + JSON.stringify(data.files) +
+                    '</div>';
+            } catch (error) {
+                console.error('Error loading uploaded files:', error);
+                document.getElementById('results').innerHTML += 
+                    '<div class="mb-2 p-2 bg-red-100 rounded">' +
+                    '<strong>Error:</strong> ' + error.message +
+                    '</div>';
+            }
+        }
+    </script>
+</body>
+</html>
