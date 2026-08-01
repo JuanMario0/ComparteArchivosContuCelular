@@ -88,6 +88,12 @@ class FileShareHandler(http.server.SimpleHTTPRequestHandler):
             })
             return
 
+        if self.path == '/reset-history':
+            if os.path.exists(upload_history_file):
+                os.remove(upload_history_file)
+            self.send_json({'ok': True, 'message': 'History cleared'})
+            return
+
         self.send_error(404)
 
     def do_DELETE(self):
